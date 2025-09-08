@@ -1,0 +1,165 @@
+{
+  "name": "Research Paper Fetcher",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dfe9d644-dfe4-4592-8de8-6ee5d7e932d9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b5dcc7f-5472-49ba-84e5-b1b6ddd6e1a9",
+              "name": "topic",
+              "value": "Machine Learning",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "bb7ce5c3-9dc2-4fca-95e7-f034cd79e7e6",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=http://export.arxiv.org/api/query?search_query=all={{$json[\"topic\"]}}&start=0&max_results=5",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "3f310e94-4e8c-4a82-9a7d-67ca4cbf5df5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "47433bc3-cea7-48b0-ba94-0543f0a9ac90",
+      "name": "XML"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      papers: $json.feed.entry.map(paper => {\n        // normalize authors into an array\n        let authors = paper.author;\n        if (!Array.isArray(authors)) authors = [authors];\n\n        return {\n          title: paper.title,\n          authors: authors.map(a => a.name).join(\", \"),\n          summary: paper.summary,\n          uri: paper.id,\n          published: paper.published,\n          categories: Array.isArray(paper.category)\n            ? paper.category.map(c => c.term).join(\", \")\n            : paper.category.term\n        };\n      })\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "id": "1c078764-75b0-4172-bc69-19dc19c12784",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://flea-giving-cougar.ngrok-free.app/webhook-test/summarize-papers",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        0
+      ],
+      "id": "a97de2ff-5005-4fa3-a2d7-9bdd9adb7b8b",
+      "name": "HTTP Request1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3bbbf7d6-6256-4551-8ad4-d1f99ebbf235",
+  "meta": {
+    "instanceId": "be57865638ebfddddf8bafba88b593ba0ae18ae854e891a326bce5b837448a88"
+  },
+  "id": "WxmyfoJeVJPQ5w29",
+  "tags": []
+}

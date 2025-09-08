@@ -1,0 +1,299 @@
+{
+  "name": "Summarizer and Storing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "summarize-papers",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -180,
+        340
+      ],
+      "id": "5a11adcf-d3aa-4f9f-b2df-5159e05e9d0a",
+      "name": "Webhook",
+      "webhookId": "c5c21870-078d-47ec-960b-4faf8569eb0b"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        300,
+        260
+      ],
+      "id": "3fb39857-db8d-4434-a67d-0f83cab84c06",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "tEyrlkUBHHGSpqWG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all papers from Item Lists\nconst papers = $items(\"Item Lists\");\n\n// Get all Gemini results (one per paper)\nconst geminiResults = $items(\"Gemini\");\n\n// Build merged output\nreturn papers.map((paperItem, index) => {\n  const paper = paperItem.json;\n  const gemini = geminiResults[index]?.json || {};\n  const geminiText = gemini.text || gemini.message?.content || \"\";\n\n  return {\n    json: {\n      title: paper.title,\n      authors: paper.authors,\n      abstract: paper.summary,\n      uri: paper.uri,\n      published: paper.published,\n      categories: paper.categories,\n      applications: geminiText\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        340
+      ],
+      "id": "22700650-914c-4a54-a4b4-1f608caab69d",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize the following research paper abstract and list 2-3 possible applications.\n\nTitle: {{$json[\"title\"]}}\nAuthors: {{$json[\"authors\"]}}\nAbstract: {{$json[\"summary\"]}}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "="
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        300,
+        80
+      ],
+      "id": "d4d35013-e7be-4a32-be6c-8ff4c21fdcb7",
+      "name": "Gemini"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c20db846-c476-4104-8e28-34d7acfef835",
+              "name": "Title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "e9699a0a-9e9e-4242-afe3-3ff940f860e4",
+              "name": "Authors",
+              "value": "={{ $json.authors }}",
+              "type": "string"
+            },
+            {
+              "id": "26000bf1-be3c-4de6-a9ff-1ce244b5f48c",
+              "name": "URI",
+              "value": "={{ $json.uri }}",
+              "type": "string"
+            },
+            {
+              "id": "6f384f77-ef5c-4a05-b4f7-96d5019595e6",
+              "name": "Application",
+              "value": "={{ $json.applications }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        340
+      ],
+      "id": "15b5496d-4bd9-44f8-9572-b09bab257349",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "body.papers",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        60,
+        340
+      ],
+      "id": "272b148d-fb51-4b88-b9a5-aa9c71c3dc30",
+      "name": "Item Lists"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1PUEeiDv_U4JBH2Mf6EPZzG4G2Agov7TuG9HVI4xijpo/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1PUEeiDv_U4JBH2Mf6EPZzG4G2Agov7TuG9HVI4xijpo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "={{ $json.Title }}",
+            "Authors": "={{ $json.Authors }}",
+            "URI": "={{ $json.URI }}",
+            "Summary & Application": "={{ $json.Application }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Authors",
+              "displayName": "Authors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URI",
+              "displayName": "URI",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary & Application",
+              "displayName": "Summary & Application",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1120,
+        340
+      ],
+      "id": "9f07b7c9-0d7e-4bff-b2d9-1987e8823ab7",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3XTAlBbZSi4f7WtA",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Item Lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Gemini",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Item Lists": {
+      "main": [
+        [
+          {
+            "node": "Gemini",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6034da69-bb5d-4377-a754-a679a051781c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "be57865638ebfddddf8bafba88b593ba0ae18ae854e891a326bce5b837448a88"
+  },
+  "id": "waRHzFALPZ5GXLMa",
+  "tags": []
+}
